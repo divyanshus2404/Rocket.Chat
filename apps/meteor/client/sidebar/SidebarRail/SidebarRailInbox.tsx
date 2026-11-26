@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
 import { useQueuedInquiries } from '../../views/omnichannel/hooks/useQueuedInquiries';
+import { useTeamsPanel } from '../TeamsPanel/hooks/useTeamsPanel';
 import { getRoomCategory, useCategoryList } from '../hooks/useCategoryList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
 import { buildUnreadInfo } from '../lib/unreadRooms';
@@ -22,8 +23,9 @@ const SidebarRailInbox = (props: SidebarRailInboxProps) => {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const { sidebar } = useLayout();
+	const { open: teamsPanelOpen, close: closeTeamsPanel } = useTeamsPanel();
 	const secondarySidebarEnabled = useFeaturePreview('secondarySidebar');
-	const pressed = !secondarySidebarEnabled && !sidebar.overlayed;
+	const pressed = !secondarySidebarEnabled && !sidebar.overlayed && !teamsPanelOpen;
 	const subscriptions = useUserSubscriptions(query);
 	const categoryList = useCategoryList(useOmnichannelEnabled(), useQueuedInquiries().enabled);
 	const incomingCalls = useVideoConfIncomingCalls();
@@ -46,6 +48,7 @@ const SidebarRailInbox = (props: SidebarRailInboxProps) => {
 	const title = t('Inbox_and_home');
 
 	const handleClick = useStableCallback(() => {
+		closeTeamsPanel();
 		router.navigate('/home');
 	});
 
