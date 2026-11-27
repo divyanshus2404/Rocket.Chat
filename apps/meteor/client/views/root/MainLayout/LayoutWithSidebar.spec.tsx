@@ -16,7 +16,7 @@ jest.mock('../../../sidebar/SidebarRail/SidebarRailHeader', () => () => <div>Sid
 jest.mock('./AccessibilityShortcut', () => () => <div>AccessibilityShortcut</div>);
 jest.mock('../../navigation/providers/RoomsNavigationProvider', () => () => <div>Navigationprovider</div>);
 jest.mock('../../navigation', () => () => <div>NavigationRegion</div>);
-jest.mock('../../../sidebar', () => () => <div>Sidebar</div>);
+jest.mock('../../../sidebar', () => ({ collapsed }: { collapsed?: boolean }) => <div>{collapsed ? 'Sidebar collapsed' : 'Sidebar'}</div>);
 
 const mockedUseCurrentRoutePath = useCurrentRoutePath as jest.MockedFunction<typeof useCurrentRoutePath>;
 const mockedUseRouter = useRouter as jest.MockedFunction<typeof useRouter>;
@@ -152,5 +152,28 @@ describe('LayoutWithSidebar - sidebarRail feature preview', () => {
 		expect(screen.getByText('SidebarRailHeader')).toBeInTheDocument();
 		expect(screen.getByText('SidebarRail')).toBeInTheDocument();
 		expect(screen.queryByText('NavBar')).not.toBeInTheDocument();
+	});
+
+	it('collapses the room list on the Directory and Contact Center pages when the sidebarRail feature preview is on', () => {
+		mockedUseCurrentRoutePath.mockReturnValue('/directory/teams' as any);
+
+		const { rerender } = render(<LayoutWithSidebar>content</LayoutWithSidebar>, {
+			wrapper: mockAppRoot()
+				.withSetting('Accounts_AllowFeaturePreview', true)
+				.withUserPreference('featuresPreview', [{ name: 'sidebarRail', value: true }])
+				.build(),
+		});
+
+		expect(screen.getByText('Sidebar collapsed')).toBeInTheDocument();
+
+		mockedUseCurrentRoutePath.mockReturnValue('/omnichannel-directory/chats' as any);
+		rerender(<LayoutWithSidebar>content</LayoutWithSidebar>);
+
+		expect(screen.getByText('Sidebar collapsed')).toBeInTheDocument();
+
+		mockedUseCurrentRoutePath.mockReturnValue('/home');
+		rerender(<LayoutWithSidebar>content</LayoutWithSidebar>);
+
+		expect(screen.getByText('Sidebar')).toBeInTheDocument();
 	});
 });
