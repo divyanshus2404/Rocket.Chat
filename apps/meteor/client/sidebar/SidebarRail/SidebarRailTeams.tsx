@@ -21,6 +21,7 @@ const SidebarRailTeams = (props: SidebarRailTeamsProps) => {
 	const teams = useTeamSubscriptions();
 	const unreadInfo = useTeamsUnreadInfo(teams);
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(unreadInfo);
+	const pressed = open && !sidebar.overlayed;
 	const title = t('Teams');
 
 	const handleClick = useStableCallback(() => {
@@ -46,7 +47,8 @@ const SidebarRailTeams = (props: SidebarRailTeamsProps) => {
 			title={title}
 			aria-label={showUnread ? t('__unreadTitle__from__roomTitle__', { unreadTitle, roomTitle: title }) : title}
 			badge={showUnread ? <Badge variant={unreadVariant}>{unreadCount.total > 99 ? '99+' : unreadCount.total}</Badge> : undefined}
-			pressed={open && !sidebar.overlayed}
+			pressed={pressed}
+			aria-current={pressed ? 'page' : undefined}
 			onClick={handleClick}
 		/>
 	);

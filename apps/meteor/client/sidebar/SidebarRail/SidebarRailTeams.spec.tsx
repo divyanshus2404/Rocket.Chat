@@ -53,6 +53,7 @@ describe('Teams and Inbox rail items', () => {
 		const teams = screen.getByRole('button', { name: /from Teams/ });
 
 		await userEvent.click(teams);
+		expect(teams).toHaveAttribute('aria-current', 'page');
 		expect(teamsPanelStore.getState().open).toBe(true);
 		expect(teamsPanelStore.getState().expandedTeams).toEqual(['eng']);
 		expect(navigate).toHaveBeenCalledWith('/home');
