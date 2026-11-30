@@ -15,10 +15,13 @@ export const saveContactAvatar = async (
 	const current = await Avatars.findOneContactAvatar(contactId, { projection: { _id: 1 } });
 
 	if (current) {
+		await Contacts.unsetAvatarETags([contactId]);
 		await store().deleteById(current._id);
 	}
 
-	await store().insert({ userId: ownerId, contactId, type: contentType, size: data.byteLength }, Buffer.from(data));
+	const { _id } = await store().insert({ userId: ownerId, contactId, type: contentType, size: data.byteLength }, Buffer.from(data));
+
+	await Contacts.setAvatarETag(contactId, _id);
 };
 
 export const deleteContactAvatars = async (contactIds: IContact['_id'][]): Promise<void> => {
@@ -26,19 +29,23 @@ export const deleteContactAvatars = async (contactIds: IContact['_id'][]): Promi
 		return;
 	}
 
-	// Concurrent because on  every backend but the local ones that is a network round trip.
-	await forEachWithConcurrency(
-		Avatars.findContactAvatars(contactIds, { projection: { _id: 1, store: 1 } }),
-		AVATAR_DELETE_CONCURRENCY,
-		async ({ _id, store: storeName }) => {
-			if (!storeName) {
-				return;
-			}
+	const files = await Avatars.findContactAvatars(contactIds, { projection: { _id: 1, store: 1, contactId: 1 } }).toArray();
 
-			// The record is already in hand, so this skips the read `deleteById` would repeat.
-			await FileUpload.getStoreByName(storeName).delete(_id);
-		},
-	);
+	if (!files.length) {
+		return;
+	}
+
+	await Contacts.unsetAvatarETags(files.flatMap(({ contactId }) => (contactId ? [contactId] : [])));
+
+	// Concurrent because on  every backend but the local ones that is a network round trip.
+	await forEachWithConcurrency(files, AVATAR_DELETE_CONCURRENCY, async ({ _id, store: storeName }) => {
+		if (!storeName) {
+			return;
+		}
+
+		// The record is already in hand, so this skips the read `deleteById` would repeat.
+		await FileUpload.getStoreByName(storeName).delete(_id);
+	});
 };
 
 export const deleteFolderContactAvatars = async (
